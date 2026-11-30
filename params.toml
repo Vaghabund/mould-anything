@@ -1,0 +1,51 @@
+# Totem candle parameters. Copy this file per year (params_2026.toml) or
+# override single values:  python totem_candle.py --set year=2026 slices=6
+# All sizes in mm. Defaults come from the "Kerzen MASTER" Fusion file.
+
+# ---- yearly
+year = "2025"
+candle_file = "reference/candle_2025_fusion_yup.stl"   # STL/OBJ of the candle positive
+candle_up_axis = "y"          # "y" if exported from Fusion, "z" otherwise
+candle_fit = "auto"           # "auto" scales any model to fit; "none" uses it as is
+fit_wall = 3.0                # auto: thinnest wall left around the candle
+fit_trim_top = 0.0            # auto: extra height that gets cut off flat at the top
+fit_center = "least_catch"    # auto: "least_catch", "circle" (even wall) or "keep" (model's own position)
+candle_scale = 1.0            # only with candle_fit = "none"
+candle_rotate_z = 0.0
+candle_offset = [0.0, 0.0, 0.0]
+candle_drop_to_floor = true
+candle_center_xy = false
+
+# ---- pipe / shell
+pipe_id = 100.0
+pipe_wall = 2.0
+pipe_gap = 0.0                # gap per side wedges <-> pipe, e.g. 0.1 or 0.15 to test fit
+height = 65.0
+floor = 5.0
+candle_top = 61.8
+slices = 4
+slice_phase = 0.0
+auto_phase = true             # pick the cut angle with the least catching
+catch_warn = 60.0             # warn if one wedge catches more than this (2025 best: 35)
+
+# ---- stacking connectors
+top_stub_d = 40.0
+top_stub_h = 6.0
+plug_d = 44.0
+plug_h = 8.0
+plug_clearance = 0.0
+
+# ---- year text on the plug
+text_height = 7.0
+text_raise = 1.0
+text_radius = 16.6
+text_angle = 180.0
+
+# ---- magnets in the plug
+magnet_d = 4.0
+magnet_clearance = 0.2
+magnet_depth = 2.0
+magnet_spacing = 6.0
+
+# ---- wick holder
+wick_clip_clearance = 0.2
