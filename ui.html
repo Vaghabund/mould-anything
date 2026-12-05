@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Totem Candle Mould</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --panel: #ffffff; --ink: #23211d; --muted: #77726a; --line: #e2ddd4;
+    --accent: #c2611f; --accent-ink: #ffffff; --ok: #2e8b57; --bad: #c62828; --view: #ebe8e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1a18; --panel: #24221f; --ink: #ece8e1; --muted: #9a948a; --line: #3a3733;
+            --accent: #e07a33; --accent-ink: #1b1a18; --ok: #5cbf86; --bad: #ef5350; --view: #2a2825; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 360px 1fr; background: var(--bg);
+         color: var(--ink); font: 13px/1.4 system-ui, "Segoe UI", sans-serif; }
+  aside { overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 14px 16px 30px; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin-bottom: 12px; }
+  section { border-top: 1px solid var(--line); padding: 12px 0; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+  label.row { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; margin: 5px 0; }
+  label.row span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  input, select, button { font: inherit; color: inherit; }
+  input[type=text], input[type=number], select { width: 100%; padding: 4px 6px; border: 1px solid var(--line);
+         border-radius: 5px; background: var(--bg); }
+  input.edited, select.edited { border-color: var(--accent); }
+  button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.dirty { box-shadow: 0 0 0 2px var(--accent); }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .angle { display: grid; grid-template-columns: 60px 1fr 40px; gap: 8px; align-items: center; margin-top: 8px; }
+  .angle .lbl, .hint { color: var(--muted); }
+  .hint { font-size: 12px; margin-top: 6px; }
+  #cutlist { display: grid; grid-template-columns: auto 64px 1fr; gap: 3px 8px; align-items: center; margin-top: 8px;
+             font-variant-numeric: tabular-nums; }
+  #cutlist input { padding: 2px 4px; }
+  #cutlist .w { color: var(--muted); font-size: 12px; }
+  #cutlist i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .angle input[type=range] { width: 100%; accent-color: var(--accent); }
+  #chart { width: 100%; height: 90px; display: block; margin-top: 6px; }
+  .bars { margin-top: 8px; display: grid; gap: 3px; }
+  .bar { display: grid; grid-template-columns: 56px 1fr 44px; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+  .bar .track { height: 10px; background: var(--view); border-radius: 3px; position: relative; overflow: hidden; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+  .bar .warn { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bad); }
+  .total { margin-top: 6px; font-weight: 600; }
+  .total.bad { color: var(--bad); }
+  .check { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  details summary { cursor: pointer; color: var(--muted); }
+  pre { white-space: pre-wrap; font: 11px/1.45 ui-monospace, Consolas, monospace; background: var(--view);
+        padding: 8px; border-radius: 6px; max-height: 260px; overflow-y: auto; margin: 0; }
+  pre .w { color: var(--bad); font-weight: 600; }
+  #files label { display: flex; gap: 6px; align-items: center; margin: 2px 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  main { position: relative; background: var(--view); min-width: 0; }
+  #view { position: absolute; inset: 0; }
+  #legend { position: absolute; left: 12px; bottom: 12px; background: var(--panel); border: 1px solid var(--line);
+            border-radius: 6px; padding: 6px 10px; display: flex; gap: 12px; font-size: 12px; }
+  #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  #viewbtns { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+  #viewbtns button { background: var(--panel); }
+  #viewbtns button.primary { background: var(--accent); color: var(--accent-ink); }
+  #busy { position: absolute; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--view) 70%, transparent);
+          font-size: 15px; font-weight: 600; }
+  #busy.on { display: grid; }
+  #msg { margin-top: 8px; min-height: 18px; }
+  #msg.err { color: var(--bad); white-space: pre-wrap; }
+  #msg.ok { color: var(--ok); }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; height: auto; }
+    main { grid-row: 1; height: 55vh; } aside { grid-row: 2; border-right: 0; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<aside>
+  <h1>Totem candle mould</h1>
+  <div class="sub">Preview, check the cuts, build, slice.</div>
+
+  <section>
+    <h2>Setup</h2>
+    <label class="row"><span>Config file</span><select id="config"></select></label>
+    <div id="main-params"></div>
+    <div class="btns"><button id="reload">Update preview</button></div>
+  </section>
+
+  <section>
+    <h2>Cuts</h2>
+    <label class="row"><span>Slices</span><input type="number" id="slices" min="2" max="12" step="1"></label>
+    <div class="btns">
+      <button id="equal" title="Same width for every wedge, turned to the best angle">Equal cuts</button>
+      <button id="optimize" class="primary" title="Search unequal cuts for the smallest worst-wedge catch">Optimize cuts</button>
+    </div>
+    <div class="hint">Drag a cut line in the 3D view, type an angle below, or turn all cuts together.</div>
+    <div class="angle"><span class="lbl">Turn all</span><input type="range" id="turn" min="0" max="359" step="1" value="0"><span id="turnVal">0°</span></div>
+    <canvas id="chart"></canvas>
+    <div id="cutlist"></div>
+    <div class="bars" id="bars"></div>
+    <div class="total" id="total"></div>
+  </section>
+
+  <section>
+    <h2>Build</h2>
+    <div class="btns">
+      <button class="primary" id="build">Build STLs</button>
+      <button id="slicer" disabled>Open in PrusaSlicer</button>
+      <button id="save">Save params_&lt;year&gt;.toml</button>
+    </div>
+    <div id="files"></div>
+    <div id="msg"></div>
+  </section>
+
+  <section>
+    <details><summary>All parameters</summary><div id="all-params"></div></details>
+  </section>
+
+  <section>
+    <h2>Log</h2>
+    <pre id="log">Starting…</pre>
+  </section>
+</aside>
+
+<main>
+  <div id="view"></div>
+  <div id="viewbtns">
+    <button id="vTurn" title="Turn the model with the rings, it is refitted when you let go">Turn model</button><button id="vMove" title="Slide the model sideways, it stops 4 mm (move_wall) from the pipe and is refitted when you let go">Move model</button><button id="vTop">Top</button><button id="vSide">Side</button>
+    <button id="vCuts">Cuts on</button><button id="vWedges" disabled>Wedges</button><button id="vCandle" disabled title="The wax candle you will get (after Build STLs)">Candle</button>
+  </div>
+  <div id="legend">
+    <span><i style="background:#d62728"></i>catches</span>
+    <span><i style="background:#9aa3ad"></i>no wedge touches it</span>
+    <span>tints = wedges, arrows = pull direction</span>
+    <span><i style="background:#5b8fd6;opacity:.6"></i>top stub, base / plug (added, removed)</span>
+  </div>
+  <div id="busy">Working…</div>
+</main>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { TransformControls } from "three/addons/controls/TransformControls.js";
+
+const $ = id => document.getElementById(id);
+const MAIN = ["candle_file", "candle_up_axis", "year", "candle_rotate_x", "candle_rotate_y", "candle_rotate_z", "candle_offset", "fit_center", "fit_wall", "pipe_gap"];
+const CUT_KEYS = ["slices", "slice_phase", "auto_phase", "cut_angles", "auto_cuts"];   // handled by the Cuts panel
+const CHOICES = { candle_up_axis: ["y", "z"], fit_center: ["least_catch", "circle", "keep"], candle_fit: ["auto", "none"],
+                  text_up: ["in", "out"] };
+const TINTS = ["#e8c27a", "#8ec5e8", "#b4dc8c", "#e8a2c8", "#c3a8ec", "#f0b48a", "#8adcd0", "#dcd28a",
+               "#a8b8ec", "#ec9e9e", "#a4e0a4", "#d8b4a0"];
+
+let state = {}, params = {}, edits = {}, mesh = null, data = null, built = null, wedgeGroup = null;
+let showCuts = true, showWedges = false, showCandle = false, candleMesh = null, freshConfig = true;
+let base = [0, 90, 180, 270], turn = 0;     // cut angles (whole degrees, ascending) + "turn all" offset
+
+// ------------------------------------------------------------ api
+async function api(name, body = {}) {
+  const r = await fetch("/api/" + name, { method: "POST", body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function busy(on, text = "Working…") { $("busy").textContent = text; $("busy").classList.toggle("on", on); }
+function msg(text, cls = "") { $("msg").textContent = text; $("msg").className = cls; }
+function showLog(text) {
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  $("log").innerHTML = esc(text || "").split("\n").map(l => /WARNING/.test(l) ? `<span class="w">${l}</span>` : l).join("\n");
+}
+function slices() { return Math.max(2, Math.min(12, parseInt($("slices").value) || 4)); }
+const mod = a => ((a % 360) + 360) % 360;
+function cuts() { return base.map(a => mod(a + turn)); }                     // in wedge order (not sorted)
+function spans(c = cuts()) { return c.map((a, i) => mod(c[(i + 1) % c.length] - a) || 360); }
+function sortedCuts() { return [...cuts()].sort((a, b) => a - b); }
+function request(extra = {}) {
+  // after the first load the Cuts panel owns the cuts, so the config's own cut settings are switched off
+  const own = freshConfig ? {} : { cut_angles: [], auto_cuts: false };
+  return { config: $("config").value, set: { ...edits, slices: slices(), ...own, ...extra } };
+}
+
+// ------------------------------------------------------------ three.js scene
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(devicePixelRatio);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(150, -200, 300); scene.add(sun);
+const guides = new THREE.Group(); scene.add(guides);
+const solids = new THREE.Group(); scene.add(solids);
+
+// ------------------------------------------------------------ gizmo: turn (candle_rotate_x/y/z) and move (candle_offset x/y)
+let gizmoMode = null, pivot = null, pivotStart = null, hull = [];
+const gizmo = new TransformControls(camera, renderer.domElement);
+gizmo.setSpace("world"); gizmo.setSize(1.1);
+gizmo.addEventListener("dragging-changed", e => {
+  controls.enabled = !e.value;
+  if (!e.value) (gizmoMode === "rotate" ? applyTurn : applyMove)();
+});
+gizmo.addEventListener("objectChange", () => { if (gizmoMode === "translate") clampMove(); });
+scene.add(gizmo);
+const safety = new THREE.Group(); scene.add(safety);           // dashed limit circle while moving
+
+function hull2d(pos) {                    // convex hull of the mesh seen from above (monotone chain)
+  const pts = [];
+  for (let i = 0; i < pos.length; i += 3) pts.push([pos[i], pos[i + 1]]);
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const reach = (dx, dy) => Math.max(...hull.map(([x, y]) => Math.hypot(x + dx, y + dy)));
+function moveLimit() { return Math.max(data.shell_r - (params.move_wall ?? 4), reach(0, 0)); }
+
+function attachGizmo() {                  // mesh sits in a pivot at its middle while the gizmo is on
+  gizmo.detach(); safety.clear();
+  if (pivot) { if (mesh && mesh.parent === pivot) { scene.add(mesh); mesh.position.set(0, 0, 0); } scene.remove(pivot); pivot = null; }
+  if (!mesh || !gizmoMode || showWedges || showCandle) return;
+  mesh.geometry.computeBoundingBox();
+  const c = new THREE.Vector3(); mesh.geometry.boundingBox.getCenter(c);
+  pivot = new THREE.Group(); pivot.position.copy(c); scene.add(pivot);
+  pivot.add(mesh); mesh.position.copy(c).negate();
+  pivotStart = pivot.position.clone();
+  gizmo.setMode(gizmoMode);
+  gizmo.showZ = gizmoMode !== "translate";          // moving: only sideways, the fit sets the height
+  gizmo.attach(pivot);
+  if (gizmoMode === "translate") {
+    hull = hull2d(data.pos);
+    const r = moveLimit(), pts = [];
+    for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), params.floor)); }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: 0xe8833a, dashSize: 3, gapSize: 2 }));
+    line.computeLineDistances(); safety.add(line);
+  }
+}
+function clampMove() {                    // keep the candle inside the pipe minus move_wall
+  pivot.position.z = pivotStart.z;
+  let dx = pivot.position.x - pivotStart.x, dy = pivot.position.y - pivotStart.y;
+  const lim = moveLimit();
+  if (reach(dx, dy) > lim + 1e-6) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (reach(dx * m, dy * m) <= lim) lo = m; else hi = m; }
+    dx *= lo; dy *= lo;
+    pivot.position.x = pivotStart.x + dx; pivot.position.y = pivotStart.y + dy;
+  }
+}
+function applyMove() {                    // add the slide to candle_offset, then refit
+  if (!pivot) return;
+  const dx = pivot.position.x - pivotStart.x, dy = pivot.position.y - pivotStart.y;
+  if (Math.hypot(dx, dy) < 0.05) return;
+  const cur = edits.candle_offset ?? params.candle_offset ?? [0, 0, 0];
+  const v = [Math.round((+cur[0] + dx) * 10) / 10, Math.round((+cur[1] + dy) * 10) / 10, +cur[2] || 0];
+  edits.candle_offset = v;
+  document.querySelectorAll('[data-name="candle_offset"]').forEach(o => { o.value = v.join(", "); o.classList.add("edited"); });
+  load();
+}
+function applyTurn() {                    // new rotation = gizmo turn after the current one, then refit
+  if (!pivot || Math.abs(pivot.quaternion.w) > 0.99999) return;
+  const keys = ["candle_rotate_x", "candle_rotate_y", "candle_rotate_z"];
+  const val = k => Number(k in edits ? edits[k] : params[k]) || 0;
+  const old = new THREE.Quaternion().setFromEuler(new THREE.Euler(...keys.map(k => val(k) * Math.PI / 180), "ZYX"));
+  const e = new THREE.Euler().setFromQuaternion(pivot.quaternion.clone().multiply(old), "ZYX");   // = sxyz in Python
+  ["x", "y", "z"].forEach((ax, i) => {
+    const v = Math.round(e[ax] * 1800 / Math.PI) / 10;
+    edits[keys[i]] = v;
+    document.querySelectorAll(`[data-name="${keys[i]}"]`).forEach(o => { o.value = v; o.classList.add("edited"); });
+  });
+  load();
+}
+function setGizmo(mode) {
+  gizmoMode = gizmoMode === mode ? null : mode;
+  $("vTurn").textContent = gizmoMode === "rotate" ? "Done turning" : "Turn model";
+  $("vMove").textContent = gizmoMode === "translate" ? "Done moving" : "Move model";
+  $("vTurn").classList.toggle("primary", gizmoMode === "rotate");
+  $("vMove").classList.toggle("primary", gizmoMode === "translate");
+  if (gizmoMode && (showWedges || showCandle)) { showWedges = showCandle = false; applyWedgeView(); }
+  attachGizmo(); drawGuides();
+}
+$("vTurn").onclick = () => setGizmo("rotate");
+$("vMove").onclick = () => setGizmo("translate");
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = view;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+function setView(kind) {
+  const h = params.height || 65, r = data ? data.shell_r : 50;
+  controls.target.set(0, 0, h / 2);
+  const fit = r * 2.3 / Math.tan(camera.fov * Math.PI / 360) / Math.min(1, camera.aspect);   // whole pipe + pulled wedges in view
+  if (kind === "top") camera.position.set(0, -0.01, h + fit);
+  else camera.position.set(fit * 0.62, -fit * 0.62, h / 2 + fit * 0.45);
+  controls.update();
+}
+$("vTop").onclick = () => setView("top");
+$("vSide").onclick = () => setView("side");
+$("vCuts").onclick = () => { showCuts = !showCuts; $("vCuts").textContent = showCuts ? "Cuts on" : "Cuts off"; drawGuides(); };
+$("vWedges").onclick = () => { showWedges = !showWedges; if (showWedges) showCandle = false; applyWedgeView(); };
+$("vCandle").onclick = () => { showCandle = !showCandle; if (showCandle) showWedges = false; applyWedgeView(); };
+
+const accent = () => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+function drawGuides() {
+  guides.clear();
+  if (!data) return;
+  const r = data.shell_r, h = params.height, c = cuts(), n = c.length, sp = spans(c);
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x77726a });
+  for (const z of [0, h]) {
+    const pts = [];
+    for (let k = 0; k <= 128; k++) { const a = k / 128 * Math.PI * 2; pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z)); }
+    guides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+  }
+  if (!showCuts) return;
+  const cutCol = accent();
+  const planeMat = new THREE.MeshBasicMaterial({ color: cutCol, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });
+  for (let i = 0; i < n; i++) {
+    const a = c[i] * Math.PI / 180, hot = drag && drag.i === i;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r, h), hot ? planeMat.clone() : planeMat);
+    if (hot) m.material.opacity = 0.4;
+    m.rotation.order = "ZXY"; m.rotation.set(Math.PI / 2, 0, a);   // stand the plane up, then turn it about Z
+    m.position.set(r / 2 * Math.cos(a), r / 2 * Math.sin(a), h / 2);
+    guides.add(m);
+    const e = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 0),
+               new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), h), new THREE.Vector3(0, 0, h)];
+    guides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(e), new THREE.LineBasicMaterial({ color: cutCol })));
+    // grab handle at the rim
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(hot ? 3.2 : 2.4, 16, 12), new THREE.MeshBasicMaterial({ color: cutCol }));
+    knob.position.set(r * Math.cos(a), r * Math.sin(a), h); guides.add(knob);
+    const mid = (c[i] + sp[i] / 2) * Math.PI / 180, dir = new THREE.Vector3(Math.cos(mid), Math.sin(mid), 0);
+    guides.add(new THREE.ArrowHelper(dir, dir.clone().multiplyScalar(r * 0.55).setZ(h + 3), r * 0.6,
+                                     new THREE.Color(TINTS[i % TINTS.length]), 9, 6));
+  }
+}
+
+function drawSolids() {
+  solids.clear();
+  if (!data) return;
+  const mat = new THREE.MeshBasicMaterial({ color: 0x5b8fd6, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const edge = new THREE.LineBasicMaterial({ color: 0x5b8fd6 });
+  const cylinder = (d, z0, z1) => {
+    const g = new THREE.CylinderGeometry(d / 2, d / 2, z1 - z0, 96, 1, false);
+    g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2);
+    solids.add(new THREE.Mesh(g, mat));
+    solids.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edge));
+  };
+  cylinder(params.top_stub_d, data.stub_bottom, params.height);                                  // added to the candle
+  cylinder(params.plug_d, params.floor, params.floor + params.plug_h + params.text_raise);       // recess cut by the plug
+  if (params.base_wall > 0 && data.base_top > params.floor)                                     // base cylinder, added
+    cylinder(params.plug_d + 2 * params.base_wall, params.floor, data.base_top);
+}
+
+// ------------------------------------------------------------ catch maths (same as totem_candle.catch_faces / optimize_cuts)
+function decode(b64, Type) {
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Type(bytes.buffer);
+}
+function prepare(res) {
+  const pos = decode(res.positions, Float32Array), n = res.faces;
+  const ang = new Float32Array(n), sector = new Uint16Array(n);
+  for (let f = 0; f < n; f++) {
+    const cx = (pos[f * 9] + pos[f * 9 + 3] + pos[f * 9 + 6]) / 3, cy = (pos[f * 9 + 1] + pos[f * 9 + 4] + pos[f * 9 + 7]) / 3;
+    ang[f] = mod(Math.atan2(cy, cx) * 180 / Math.PI);
+    sector[f] = Math.floor(ang[f]) % 360;
+  }
+  const d = { ...res, pos, ang, sector, nrm: decode(res.normals, Float32Array), area: decode(res.areas, Float32Array),
+              keep: decode(res.keep, Uint8Array) };
+  // table[k][s]: catch of sectors 0..s-1 when pulled towards k/2 degrees (cumulative), like optimize_cuts
+  const T = new Float64Array(720 * 361), row = new Float64Array(360);
+  for (let k = 0; k < 720; k++) {
+    row.fill(0);
+    const cx = Math.cos(k / 2 * Math.PI / 180), cy = Math.sin(k / 2 * Math.PI / 180);
+    for (let f = 0; f < n; f++) {
+      if (!d.keep[f]) continue;
+      const dot = d.nrm[f * 3] * cx + d.nrm[f * 3 + 1] * cy;
+      if (dot < -0.02) row[d.sector[f]] += d.area[f] * -dot;
+    }
+    let s = 0; for (let b = 0; b < 360; b++) { s += row[b]; T[k * 361 + b + 1] = s; }
+  }
+  d.table = T;
+  return d;
+}
+function wedgeCatch(a, s) {          // wedge starting at whole degree a, s degrees wide
+  const T = data.table, k = (2 * a + s) % 720, e = a + s;
+  return e <= 360 ? T[k * 361 + e] - T[k * 361 + a] : T[k * 361 + 360] - T[k * 361 + a] + T[k * 361 + e - 360];
+}
+function perWedge(c = cuts()) { const sp = spans(c); return c.map((a, i) => wedgeCatch(a, sp[i])); }
+const score = per => Math.max(...per) + 0.1 * per.reduce((a, b) => a + b, 0);
+function curve() {                   // worst wedge and total for every "turn all" angle
+  const out = [];
+  for (let t = 0; t < 360; t++) { const per = perWedge(base.map(a => mod(a + t))); out.push({ worst: Math.max(...per), total: per.reduce((a, b) => a + b, 0), score: score(per) }); }
+  return out;
+}
+
+// ------------------------------------------------------------ candle mesh + colours
+function buildMesh() {
+  if (mesh) { mesh.removeFromParent(); mesh.geometry.dispose(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(data.pos, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(data.faces * 9), 3));
+  g.computeVertexNormals();
+  mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
+  scene.add(mesh);
+  attachGizmo();
+}
+const tint = TINTS.map(c => new THREE.Color(c)), red = new THREE.Color("#d62728"), grey = new THREE.Color("#9aa3ad");
+let curveCache = null;
+
+function colourFaces() {
+  const c = cuts(), sp = spans(c), n = c.length, col = mesh.geometry.attributes.color.array, d = data;
+  const cx = c.map((a, i) => Math.cos((a + sp[i] / 2) * Math.PI / 180)), cy = c.map((a, i) => Math.sin((a + sp[i] / 2) * Math.PI / 180));
+  for (let f = 0; f < d.faces; f++) {
+    let colr = grey;
+    if (d.keep[f]) {
+      const s = d.sector[f];
+      let i = 0;
+      for (; i < n; i++) if (mod(s - c[i]) < sp[i]) break;
+      const dot = d.nrm[f * 3] * cx[i] + d.nrm[f * 3 + 1] * cy[i];
+      colr = dot < -0.02 ? red : tint[i % tint.length];
+    }
+    for (let v = 0; v < 3; v++) { col[f * 9 + v * 3] = colr.r; col[f * 9 + v * 3 + 1] = colr.g; col[f * 9 + v * 3 + 2] = colr.b; }
+  }
+  mesh.geometry.attributes.color.needsUpdate = true;
+}
+
+function update({ chart = false } = {}) {
+  if (!data) return;
+  if (chart || !curveCache) curveCache = curve();
+  colourFaces();
+  const per = perWedge();
+  $("turn").value = turn; $("turnVal").textContent = turn + "°";
+  drawCutList(per);
+  drawBars(per);
+  drawChart();
+  drawGuides();
+  if (built && built.key !== sortedCuts().join(",")) markStale();
+}
+
+function drawCutList(per) {
+  const c = cuts(), sp = spans(c);
+  $("cutlist").innerHTML = c.map((a, i) => `
+    <span><i style="background:${TINTS[i % TINTS.length]}"></i>cut ${i + 1}</span>
+    <input type="number" min="0" max="359" step="1" value="${a}" data-cut="${i}">
+    <span class="w">wedge ${i + 1}: ${sp[i]}° wide</span>`).join("");
+  $("cutlist").querySelectorAll("input").forEach(el => el.onchange = () => {
+    moveCut(+el.dataset.cut, parseInt(el.value) || 0); update({ chart: true });
+  });
+}
+
+function drawBars(per) {
+  const warn = params.catch_warn ?? 60, max = Math.max(warn * 1.4, ...per);
+  $("bars").innerHTML = [...per].map((v, i) => `
+    <div class="bar"><span>wedge ${i + 1}</span>
+      <div class="track"><div class="fill" style="width:${v / max * 100}%;background:${v > warn ? "var(--bad)" : TINTS[i % TINTS.length]}"></div>
+      <div class="warn" style="left:${warn / max * 100}%"></div></div>
+      <span style="text-align:right">${v.toFixed(0)}</span></div>`).join("");
+  const total = per.reduce((a, b) => a + b, 0), over = per.filter(v => v > warn).length;
+  $("total").textContent = `Worst wedge ${Math.max(...per).toFixed(0)} mm², total ${total.toFixed(0)} mm²`
+    + (over ? ` · ${over} wedge(s) over ${warn}` : " · all wedges OK");
+  $("total").className = "total" + (over ? " bad" : "");
+}
+
+function drawChart() {
+  const cv = $("chart"), ctx = cv.getContext("2d"), w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * devicePixelRatio; cv.height = h * devicePixelRatio; ctx.scale(devicePixelRatio, devicePixelRatio);
+  const ys = curveCache || [], css = getComputedStyle(document.documentElement);
+  if (!ys.length) return;
+  const max = Math.max(...ys.map(v => v.total)) * 1.05 || 1, x = i => 4 + i / 359 * (w - 8), y = v => h - 14 - v / max * (h - 22);
+  const line = (key, color, dash) => {
+    ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath();
+    ys.forEach((v, i) => i ? ctx.lineTo(x(i), y(v[key])) : ctx.moveTo(x(i), y(v[key]))); ctx.stroke(); ctx.setLineDash([]);
+  };
+  ctx.strokeStyle = css.getPropertyValue("--line"); ctx.beginPath(); ctx.moveTo(4, h - 14); ctx.lineTo(w - 4, h - 14); ctx.stroke();
+  const warn = params.catch_warn ?? 60;
+  ctx.strokeStyle = css.getPropertyValue("--bad"); ctx.globalAlpha = .5; ctx.setLineDash([2, 3]); ctx.beginPath();
+  ctx.moveTo(4, y(warn)); ctx.lineTo(w - 4, y(warn)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  line("total", css.getPropertyValue("--muted"), [4, 3]);
+  line("worst", css.getPropertyValue("--ink"), []);
+  const best = bestTurn();
+  ctx.fillStyle = css.getPropertyValue("--ok"); ctx.beginPath(); ctx.arc(x(best), y(ys[best].worst), 3.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = css.getPropertyValue("--accent"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x(turn), 2); ctx.lineTo(x(turn), h - 14); ctx.stroke();
+  ctx.fillStyle = css.getPropertyValue("--muted"); ctx.font = "10px system-ui";
+  ctx.fillText("turn all →   — worst wedge   - - total", 4, h - 2);
+  ctx.fillText(`best +${best}°`, Math.min(x(best) + 5, w - 52), y(ys[best].worst) - 5);
+}
+function bestTurn() { if (!curveCache) return 0; let b = 0; curveCache.forEach((v, i) => { if (v.score < curveCache[b].score) b = i; }); return b; }
+
+// ------------------------------------------------------------ moving cuts
+function moveCut(i, deg) {
+  // keep the wedge order and the width limits (min_wedge .. max_wedge) on both sides of the cut
+  const c = cuts(), n = c.length, lo = Math.ceil(params.min_wedge ?? 30), hi = Math.floor(params.max_wedge ?? 175);
+  const prev = c[(i - 1 + n) % n], next = c[(i + 1) % n], gap = mod(next - prev) || 360;
+  let off = mod(Math.round(deg) - prev);
+  if (off > gap) off = (off - gap > 360 - off) ? 0 : gap;                 // jumped past a neighbour: snap back
+  off = Math.max(lo, gap - hi, Math.min(off, hi, gap - lo));
+  base[i] = mod(prev + off - turn);
+}
+function setCuts(list, t = 0) {
+  const s = [...list].map(a => mod(Math.round(a))).sort((a, b) => a - b);
+  turn = t; base = s; update({ chart: true });
+}
+function equalCuts() {
+  const n = slices(); base = Array.from({ length: n }, (_, i) => Math.round(360 * i / n)); turn = 0;
+  curveCache = curve(); turn = bestTurn(); update({ chart: true });
+}
+
+// drag cut lines in the 3D view
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let drag = null;
+function pointerAngle(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -params.height), hit)) return null;
+  return { a: mod(Math.atan2(hit.y, hit.x) * 180 / Math.PI), r: Math.hypot(hit.x, hit.y) };
+}
+function nearestCut(p) {
+  if (!p || !data || !showCuts || showWedges || showCandle || gizmoMode || p.r < data.shell_r * 0.25 || p.r > data.shell_r * 1.3) return -1;
+  const c = cuts(); let best = -1, bd = 1e9;
+  c.forEach((a, i) => { const d = Math.min(mod(p.a - a), mod(a - p.a)); if (d < bd) { bd = d; best = i; } });
+  return bd * Math.PI / 180 * p.r < 6 ? best : -1;          // within 6 mm of the line
+}
+renderer.domElement.addEventListener("pointerdown", ev => {
+  if (ev.button !== 0) return;
+  const i = nearestCut(pointerAngle(ev));
+  if (i < 0) return;
+  drag = { i }; controls.enabled = false; renderer.domElement.setPointerCapture(ev.pointerId); drawGuides();
+});
+renderer.domElement.addEventListener("pointermove", ev => {
+  const p = pointerAngle(ev);
+  if (!drag) { renderer.domElement.style.cursor = nearestCut(p) >= 0 ? "grab" : ""; return; }
+  if (!p) return;
+  renderer.domElement.style.cursor = "grabbing";
+  moveCut(drag.i, p.a); update();
+});
+const endDrag = () => { if (!drag) return; drag = null; controls.enabled = true; renderer.domElement.style.cursor = ""; update({ chart: true }); };
+renderer.domElement.addEventListener("pointerup", endDrag);
+renderer.domElement.addEventListener("pointercancel", endDrag);
+
+// ------------------------------------------------------------ parameter form
+function inputFor(p, onChange) {
+  let el;
+  const choices = CHOICES[p.name];
+  if (p.name === "candle_file") {
+    el = document.createElement("select");
+    const opts = [...state.candles]; if (!opts.includes(p.value)) opts.unshift(p.value);
+    el.innerHTML = opts.map(o => `<option${o === p.value ? " selected" : ""}>${o}</option>`).join("");
+  } else if (choices) {
+    el = document.createElement("select");
+    el.innerHTML = choices.map(o => `<option${o === p.value ? " selected" : ""}>${o}</option>`).join("");
+  } else if (p.type === "bool") {
+    el = document.createElement("input"); el.type = "checkbox"; el.checked = p.value;
+  } else {
+    el = document.createElement("input");
+    el.type = (p.type === "float" || p.type === "int") ? "number" : "text";
+    if (p.type === "float") el.step = "any";
+    el.value = Array.isArray(p.value) ? p.value.join(", ") : p.value;
+  }
+  el.dataset.name = p.name;
+  if (p.name in edits) el.classList.add("edited");
+  el.onchange = () => {
+    let v = p.type === "bool" ? el.checked : el.value;
+    if (p.type === "float") v = parseFloat(v);
+    if (p.type === "int") v = parseInt(v);
+    if (p.type === "tuple" || p.type === "list") v = String(v).split(",").map(Number);
+    edits[p.name] = v; el.classList.add("edited");
+    document.querySelectorAll(`[data-name="${p.name}"]`).forEach(o => { if (o !== el) { o.value = el.value; o.checked = el.checked; o.classList.add("edited"); } });
+    onChange();
+  };
+  return el;
+}
+function renderForms() {
+  const mk = (p) => { const l = document.createElement("label"); l.className = "row";
+    l.innerHTML = `<span title="${p.name}">${p.name}</span>`; l.appendChild(inputFor(p, markDirty)); return l; };
+  const list = Object.values(params._list || []);
+  $("main-params").replaceChildren(...MAIN.map(k => list.find(p => p.name === k)).filter(Boolean).map(mk));
+  $("all-params").replaceChildren(...list.filter(p => !MAIN.includes(p.name) && !CUT_KEYS.includes(p.name)).map(mk));
+}
+function markDirty() { $("reload").classList.add("dirty"); }
+function markStale() {
+  if (!built) return;
+  built = null; $("slicer").disabled = true; $("vWedges").disabled = true; $("vCandle").disabled = true;
+  showWedges = showCandle = false; applyWedgeView();
+  $("files").innerHTML = ""; msg("Cuts or settings changed since the last build. Build again before slicing.");
+}
+
+// ------------------------------------------------------------ actions
+async function load() {
+  busy(true, "Fitting the candle… (a few seconds)");
+  msg("");
+  try {
+    const res = await api("load", request());
+    params = Object.fromEntries(res.params.map(p => [p.name, p.value])); params._list = res.params;
+    if (res.error) {
+      $("slices").value = params.slices; renderForms();
+      data = null; if (mesh) { mesh.removeFromParent(); mesh = null; } attachGizmo(); guides.clear(); solids.clear(); markStale();
+      msg(res.error + "\nPick another candle_file above and press Update preview.", "err"); showLog(res.log + res.error);
+      $("reload").classList.add("dirty");
+      return;
+    }
+    data = prepare(res);
+    $("slices").value = params.slices;
+    renderForms(); buildMesh(); drawSolids();
+    const fromConfig = freshConfig;
+    freshConfig = false;
+    if (fromConfig && params.cut_angles && params.cut_angles.length) setCuts(params.cut_angles);
+    else if (fromConfig && params.auto_cuts) await optimize();
+    else if (!fromConfig && base.length === slices()) update({ chart: true });       // keep the user's cuts on a refit
+    else equalCuts();
+    if (!load.done) setView("side");
+    load.done = true;
+    const stubNote = data.stub_bottom < params.height - params.top_stub_h - 0.01
+      ? `\nTop stub reaches down to z ${data.stub_bottom.toFixed(1)} to sit fully inside the candle.` : "";
+    showLog(res.log + stubNote);
+    $("reload").classList.remove("dirty");
+    markStale();
+  } catch (e) {
+    msg(e.message, "err"); showLog(e.message);
+  } finally { busy(false); }
+}
+
+async function optimize() {
+  busy(true, "Searching the best cuts…");
+  try {
+    const before = perWedge();
+    const res = await api("optimize", request({ slices: slices() }));
+    setCuts(res.cuts);
+    const after = perWedge();
+    msg(`Optimized ${slices()} cuts: worst wedge ${Math.max(...before).toFixed(0)} → ${Math.max(...after).toFixed(0)} mm²`, "ok");
+  } catch (e) { msg(e.message, "err"); }
+  finally { busy(false); }
+}
+
+async function build() {
+  busy(true, "Building the STLs…");
+  try {
+    const sc = sortedCuts();
+    const res = await api("build", request({ cut_angles: sc, auto_cuts: false, auto_phase: false, slices: sc.length }));
+    built = { key: sc.join(","), cuts: sc, dir: res.dir, files: res.files };
+    showLog(res.log);
+    $("files").innerHTML = "<div style='margin:8px 0 2px;color:var(--muted)'>Send to PrusaSlicer:</div>" + res.files.map(f => {
+      const on = /^wedge_|^baseplate/.test(f);
+      return `<label><input type="checkbox" value="${f}"${on ? " checked" : ""}>${f}</label>`; }).join("");
+    $("slicer").disabled = !state.prusa; $("vWedges").disabled = false; $("vCandle").disabled = false;
+    msg(`Wrote ${res.files.length} files to ${res.dir}/`, "ok");
+    await loadWedges();
+    showWedges = true; showCandle = false; applyWedgeView();
+  } catch (e) { msg(e.message, "err"); }
+  finally { busy(false); }
+}
+
+async function loadWedges() {
+  if (wedgeGroup) scene.remove(wedgeGroup);
+  wedgeGroup = new THREE.Group();
+  const loader = new STLLoader(), sc = built.cuts, n = sc.length, sp = spans(sc), c = cuts();
+  const wedges = built.files.filter(f => f.startsWith("wedge_"));
+  await Promise.all(wedges.map(async (f, i) => {
+    const g = loader.parse(await fetch(`/${built.dir}/${f}`).then(r => r.arrayBuffer()));
+    const midDeg = mod(sc[i] + sp[i] / 2);
+    const j = c.findIndex(a => a === sc[i]);                    // same colour as in the preview
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: TINTS[(j < 0 ? i : j) % TINTS.length], roughness: 0.6 }));
+    const mid = midDeg * Math.PI / 180;
+    m.position.set(Math.cos(mid) * 22, Math.sin(mid) * 22, 0);
+    wedgeGroup.add(m);
+  }));
+  const bp = built.files.find(f => f.startsWith("baseplate"));
+  if (bp) {                                                     // baseplate dropped below, pins and rim visible
+    const g = loader.parse(await fetch(`/${built.dir}/${bp}`).then(r => r.arrayBuffer()));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a96a3, roughness: 0.5 }));
+    m.position.z = -25;
+    wedgeGroup.add(m);
+  }
+  scene.add(wedgeGroup);
+  if (candleMesh) { scene.remove(candleMesh); candleMesh = null; }
+  const pc = built.files.find(f => f.startsWith("preview_candle"));
+  if (pc) {                                                     // the wax result: candle + top stub - plug (year)
+    const g = loader.parse(await fetch(`/${built.dir}/${pc}`).then(r => r.arrayBuffer()));
+    g.computeVertexNormals();
+    candleMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf2e3c6, roughness: 0.45 }));
+    scene.add(candleMesh);
+  }
+}
+function applyWedgeView() {
+  if (wedgeGroup) wedgeGroup.visible = showWedges;
+  if (candleMesh) candleMesh.visible = showCandle;
+  if (mesh) mesh.visible = !showCandle;
+  $("vWedges").textContent = showWedges ? "Hide wedges" : "Wedges";
+  $("vCandle").textContent = showCandle ? "Hide candle" : "Candle";
+  guides.visible = solids.visible = !showWedges && !showCandle;
+  attachGizmo();
+}
+
+$("slicer").onclick = async () => {
+  const files = [...document.querySelectorAll("#files input:checked")].map(i => `${built.dir}/${i.value}`);
+  try { const r = await api("slicer", { files }); msg(`Opened ${r.opened} file(s) in PrusaSlicer`, "ok"); }
+  catch (e) { msg(e.message, "err"); }
+};
+$("save").onclick = async () => {
+  const sc = sortedCuts();
+  const body = request({ cut_angles: sc, auto_cuts: false, slices: sc.length });
+  try {
+    let r = await api("save", body);
+    if (r.exists) {
+      if (!confirm(`${r.exists} already exists. Overwrite it?`)) return;
+      r = await api("save", { ...body, overwrite: true });
+    }
+    msg(`Saved ${r.saved} (with these cut angles)`, "ok");
+    state = await api("state");
+    fillConfigs(r.saved);
+  } catch (e) { msg(e.message, "err"); }
+};
+$("build").onclick = build;
+$("reload").onclick = load;
+$("equal").onclick = equalCuts;
+$("optimize").onclick = optimize;
+$("config").onchange = () => { edits = {}; freshConfig = true; load(); };
+let slicesTimer;
+$("slices").oninput = () => { clearTimeout(slicesTimer); slicesTimer = setTimeout(load, 500); };
+$("turn").oninput = () => { turn = parseInt($("turn").value) || 0; update(); };
+
+function fillConfigs(select) {
+  $("config").innerHTML = state.configs.map(c => `<option${c === select ? " selected" : ""}>${c}</option>`).join("");
+}
+(async () => {
+  state = await api("state");
+  const latest = [...state.configs].sort().reverse().find(c => /params_\d{4}/.test(c)) || "params.toml";
+  fillConfigs(latest);
+  await load();
+})();
+</script>
+</body>
+</html>
