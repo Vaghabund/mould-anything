@@ -4,7 +4,7 @@
 
 # ---- yearly
 year = "2026"
-candle_file = "../Kerze2026/flloyd_candle_04.stl"   # STL/OBJ of the candle positive
+candle_file = "../Kerze2026/refined meshes/flloyd_candle_04.stl"   # STL/OBJ of the candle positive
 candle_up_axis = "z"          # "y" if exported from Fusion, "z" otherwise
 candle_fit = "auto"           # "auto" scales any model to fit; "none" uses it as is
 fit_wall = 3.0                # auto: thinnest wall left around the candle
@@ -23,6 +23,7 @@ candle_center_xy = false
 pipe_id = 104.0
 pipe_wall = 3.0
 pipe_gap = 0.0                # gap per side wedges <-> pipe, e.g. 0.1 or 0.15 to test fit
+seam_gap = 0.0                # gap between neighbouring wedges, e.g. 0.2; 0 = sand the corner bulges off instead
 height = 68.0
 floor = 5.0
 candle_top = 61.8

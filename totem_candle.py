@@ -70,6 +70,7 @@ class Params:
     pipe_id: float = 104.0             # inner Ø of the PVC pipe the wedges sit in
     pipe_wall: float = 3.0             # PVC wall (only used by the wick holder clip)
     pipe_gap: float = 0.0              # gap per side between wedges and pipe ID (wedge OD = pipe_id - 2*pipe_gap)
+    seam_gap: float = 0.0              # gap between neighbouring wedges (0 = sand the corner bulges off instead)
     height: float = 68.0               # shell height
     floor: float = 5.0                 # shell floor thickness = candle bottom z
     candle_top: float = 61.8           # candle mesh is trimmed flat here
@@ -626,7 +627,13 @@ def wedge_cutter(p: Params, start: float, end: float) -> Manifold:
     n = max(2, int(math.degrees(a1 - a0) / 5))
     pts = [(0.0, 0.0)] + [(r * math.cos(a0 + (a1 - a0) * k / n), r * math.sin(a0 + (a1 - a0) * k / n))
                           for k in range(n + 1)]
-    return Manifold.extrude(CrossSection([pts]), p.height + 20).translate((0, 0, -10))
+    cutter = Manifold.extrude(CrossSection([pts]), p.height + 20).translate((0, 0, -10))
+    half = (a1 - a0) / 2
+    if p.seam_gap > 0 and half < math.pi / 2:
+        # shift the wedge along its centre line so both cut faces move in by seam_gap / 2
+        d = p.seam_gap / 2 / math.sin(half)
+        cutter = cutter.translate((d * math.cos(a0 + half), d * math.sin(a0 + half), 0))
+    return cutter
 
 
 def build_wick_holder(p: Params) -> Manifold:
@@ -830,6 +837,9 @@ def analyse(p: Params, candle_tm: trimesh.Trimesh) -> list[float]:
     spans = [(cuts[(i + 1) % len(cuts)] - a) % 360 or 360 for i, a in enumerate(cuts)]
     print(f"Cuts ({how}): " + ", ".join(f"{a:.0f}" for a in cuts) + " deg; wedges "
           + ", ".join(f"{s:.0f}" for s in spans) + " deg wide")
+    if p.seam_gap > 0:
+        print(f"Seam gap: {p.seam_gap:.2f} mm between wedges (closed ring about "
+              f"{p.seam_gap * len(cuts) / math.pi:.2f} mm smaller in diameter)")
     print(f"Catch per wedge (mm2, warn above {p.catch_warn:.0f}): " + ", ".join(f"{u:.0f}" for u in uc)
           + f"  (worst {max(uc):.0f}, total {sum(uc):.0f})")
     for i, u in enumerate(uc):

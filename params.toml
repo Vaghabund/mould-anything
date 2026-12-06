@@ -23,6 +23,7 @@ candle_center_xy = false
 pipe_id = 104.0
 pipe_wall = 3.0
 pipe_gap = 0.0                # gap per side wedges <-> pipe, e.g. 0.1 or 0.15 to test fit
+seam_gap = 0.0                # gap between neighbouring wedges, e.g. 0.2; 0 = sand the corner bulges off instead
 height = 68.0
 floor = 5.0
 candle_top = 61.8

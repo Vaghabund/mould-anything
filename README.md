@@ -173,6 +173,7 @@ candle with three square ears, to try it on:
 | `pipe_id` | 104 | inner Ø of the PVC pipe, = wedge outer Ø |
 | `pipe_wall` | 3 | PVC wall, used for the wick holder clip |
 | `pipe_gap` | 0 | gap per side between wedges and pipe (wedge OD = pipe_id − 2 × pipe_gap) |
+| `seam_gap` | 0 | gap between neighbouring wedges (each cut face moves in by half). With 0, sand off the small bulges the printer leaves at the corners of the cut faces. Takes up the extra width a printer adds to every wall, so the closed ring still slides into the pipe. Each 0.1 mm makes the ring about slices × 0.1 / π smaller in diameter. Raise it if the ring is still too tight |
 | `height` | 68 | shell height |
 | `floor` | 5 | floor thickness = candle bottom |
 | `candle_top` | 61.8 | candle mesh is cut flat here |
