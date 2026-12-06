@@ -60,11 +60,13 @@ text_radius = 0.0             # 0 = centred in the ring between magnet pocket an
 text_angle = 90.0             # deg, 90 = top of the plug in the top view
 text_up = "out"               # letter tops point "out" (upright along the arc on the wax) or "in"
 
-# ---- magnets in the plug
-magnet_d = 4.0
-magnet_clearance = 0.2
+# ---- magnet in the plug
+magnet_pocket_d = 13.0        # pocket that holds the foot of the wick
+magnet_count = 1              # 1 = one hole, off centre; 2 = a pair
+magnet_d = 5.0
+magnet_clearance = 0.1        # radial -> 5.2 mm hole, snug for a 5 mm magnet
 magnet_depth = 2.0
-magnet_spacing = 6.0
+magnet_spacing = 6.0          # pair centre to centre; one hole sits at half of it
 
 # ---- wick holder
 wick_clip_clearance = 0.2

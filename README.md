@@ -6,7 +6,7 @@ print-ready STLs to `out/<year>/`:
 | File | What it is |
 |---|---|
 | `wedge_01_of_04.stl` … | the shell (Ø104 cylinder minus the candle) cut into pizza wedges, each with a pin socket |
-| `baseplate_<year>.stl` | floor, Ø42 plug with the raised year and magnet pockets, the lowest 4 mm of the shell, outer rim and one pin per wedge |
+| `baseplate_<year>.stl` | floor, Ø42 plug with the raised year, wick pocket and magnet hole, the lowest 4 mm of the shell, outer rim and one pin per wedge |
 | `wick_holder.stl` | bar that clips over the pipe rim, keyhole for the wick |
 | `preview_candle_<year>.stl` | the wax candle you will get (for checking only, don't print) |
 
@@ -196,7 +196,9 @@ candle with three square ears, to try it on:
 | `text_height` / `text_raise` | 7 / 1 | year digit height / relief depth |
 | `text_radius` / `text_angle` / `text_up` | 0 / 90 / out | the year is bent along the plug; 0 = centred in the ring between magnet pocket and plug edge |
 | `text_mirror` | true | true = reads correctly on the wax (the 2025 plug was not mirrored) |
-| `magnet_d` / `magnet_clearance` | 4 / 0.2 | magnet Ø and radial clearance |
+| `magnet_pocket_d` | 13 | pocket in the plug that holds the foot of the wick |
+| `magnet_count` | 1 | 1 = one magnet hole, off centre by half of `magnet_spacing`; 2 = a pair |
+| `magnet_d` / `magnet_clearance` | 5 / 0.1 | magnet Ø and radial clearance (5.2 mm hole, snug) |
 | `wick_clip_clearance` | 0.2 | radial gap clip ↔ pipe OD |
 
 All parameters are listed with comments at the top of `totem_candle.py`.

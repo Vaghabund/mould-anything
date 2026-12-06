@@ -10,7 +10,7 @@ Rebuilds the "Kerzen MASTER" Fusion design as a script:
                         from the top of the baseplate band up, with a step for the rim
   3. Wedges           = shell cut into N pizza slices (one STL each), each with a
                         socket for its locating pin
-  4. Baseplate        = floor + Ø42 plug (raised, mirrored year, magnet pockets)
+  4. Baseplate        = floor + Ø42 plug (raised, mirrored year, wick pocket, magnet hole)
                         + lowest band of the shell + outer rim + one pin per wedge,
                         one print. All wedges stand on it and are held by rim and pins.
   5. Wick holder      = bar that clips over the pipe rim, keyhole for the wick
@@ -105,13 +105,14 @@ class Params:
     text_angle: float = 90.0           # deg, where around the plug the text sits (90 = top in the top view)
     text_up: str = "out"               # letter tops point "out" (reads upright along the top arc) or "in" (2025)
     text_mirror: bool = True           # True: reads right on the candle. 2025 master was NOT mirrored
-    magnet_pocket_d: float = 12.0
+    magnet_pocket_d: float = 13.0      # pocket that holds the foot of the wick
     magnet_pocket_depth: float = 1.5
-    magnet_d: float = 4.0
-    magnet_clearance: float = 0.2      # radial, per hole
+    magnet_count: int = 1              # 1 = one hole, off centre; 2 = a pair
+    magnet_d: float = 5.0
+    magnet_clearance: float = 0.1      # radial, per hole (5 mm magnet -> 5.2 hole, snug)
     magnet_depth: float = 2.0          # below the pocket floor
-    magnet_spacing: float = 6.0        # centre to centre
-    magnet_angle: float = 0.0          # deg, direction of the magnet pair
+    magnet_spacing: float = 6.0        # centre to centre of the pair; one hole sits at half of it
+    magnet_angle: float = 0.0          # deg, direction from the centre to the hole (or of the pair)
 
     # --- baseplate: floor + plug + the lowest band of the shell, printed as one part (2025 master).
     #     The wedges stand on the band, inside the outer rim, each held by one pin.
@@ -493,7 +494,7 @@ def build_plug(p: Params) -> Manifold:
     plug -=cyl(p.magnet_pocket_d / 2, z1 - p.magnet_pocket_depth, z1 + 1, seg // 2)
     mz0 = z1 - p.magnet_pocket_depth - p.magnet_depth
     ma = math.radians(p.magnet_angle)
-    for s in (-1, 1):
+    for s in (1, -1)[:max(1, min(2, p.magnet_count))]:
         cx, cy = s * p.magnet_spacing / 2 * math.cos(ma), s * p.magnet_spacing / 2 * math.sin(ma)
         plug -= cyl(p.magnet_d / 2 + p.magnet_clearance, mz0, z1, 64).translate((cx, cy, 0))
     return plug
