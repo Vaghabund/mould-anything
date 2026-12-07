@@ -239,6 +239,21 @@ creates or refreshes `.venv`, installs the requirements and PyInstaller, and wri
 `dist\mould-anything\` (about 170 MB, mostly scipy and matplotlib). Zip that folder to hand
 it on; it runs from anywhere. An `icon.ico` next to `build.ps1` is used if there is one.
 
+### Installer
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
+```
+
+also writes `dist\mould-anything-setup.exe` from `installer.iss`. It needs
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) once (`winget install JRSoftware.InnoSetup`).
+The wizard asks whether to install for all users (Program Files, needs admin) or just for you
+(no admin), offers a desktop shortcut, adds a Start menu entry and an uninstaller in Windows
+Settings → Apps. The version comes from `__version__` in `mould_anything/__init__.py`; raise it
+for each release and installing over an older one updates it in place. The settings in
+`%APPDATA%\mould-anything` are kept on uninstall. The app needs the Edge WebView2 runtime,
+which Windows 11 and up-to-date Windows 10 already have.
+
 How it fits together:
 
 | Part | Job |

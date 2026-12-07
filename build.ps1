@@ -5,6 +5,9 @@
 # Creates or refreshes .venv, installs the requirements plus PyInstaller, then bundles
 # main.py with Python, the libraries, the web UI and the default params.toml into one folder.
 # Zip dist\mould-anything to hand it on; it runs from anywhere (no install, no Python needed).
+#
+#   build.ps1 -Installer    also makes dist\mould-anything-setup.exe (needs Inno Setup 6)
+param([switch]$Installer)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -45,3 +48,13 @@ Invoke-Checked $py -m PyInstaller @pyiArgs (Join-Path $PSScriptRoot "main.py")
 $dist = Join-Path $PSScriptRoot "dist\mould-anything"
 $mb = [math]::Round((Get-ChildItem $dist -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 Write-Host "Done: $dist\mould-anything.exe ($mb MB)"
+
+if ($Installer) {
+    $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+              "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $iscc) { throw "Inno Setup 6 not found. Install it (winget install JRSoftware.InnoSetup) and run again." }
+    $version = & $py -c "import mould_anything; print(mould_anything.__version__)"
+    Write-Host "Building the installer (version $version)"
+    Invoke-Checked $iscc /Q "/DAppVersion=$version" (Join-Path $PSScriptRoot "installer.iss")
+    Write-Host "Done: $PSScriptRoot\dist\mould-anything-setup.exe"
+}
