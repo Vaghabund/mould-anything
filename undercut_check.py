@@ -1,9 +1,9 @@
 """
 Visual report for the automatic slice placement.
 
-  python undercut_check.py --config params.toml --set candle_file=test/test_candle.stl candle_up_axis="z"
+  python undercut_check.py test/test_candle.stl --config params.toml --set candle_up_axis="z"
 
-Writes <out_dir>/undercut_report.png:
+Writes <out>/<year>/undercut_report.png (--out, default "out"):
   left   undercut area vs. cut angle (the script picks the lowest point)
   middle top view with the BEST cut angle: candle surface coloured red where it hooks
   right  the same for the WORST cut angle
@@ -50,11 +50,13 @@ def draw(ax, p, tm, phase, title):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("candle", type=Path, help="STL/OBJ of the candle positive")
     ap.add_argument("--config", type=Path, default=tc.HERE / "params.toml")
+    ap.add_argument("--out", type=Path, default=Path("out"))
     ap.add_argument("--set", nargs="*", default=[])
     args = ap.parse_args()
     p = tc.load_params(args.config, args.set)
-    _, tm = tc.load_candle(p)
+    _, tm = tc.load_candle(p, args.candle)
 
     step = 360 / p.slices
     phases = np.arange(0, step, 1.0)
@@ -71,7 +73,7 @@ def main():
     draw(axs[2], p, tm, worst, "WORST")
     fig.text(0.5, 0.01, "Top view. Red = candle surface that faces away from its wedge's pull direction "
              "(blue arrow), so the wedge would catch on it.", ha="center")
-    out = tc.HERE / p.out_dir.format(year=p.year)
+    out = tc.output_dir(p, args.out)
     out.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(rect=(0, 0.04, 1, 1))
     plt.savefig(out / "undercut_report.png", dpi=110)

@@ -6,3 +6,6 @@ out/
 test/
 # Fusion exports of the 2025 candle (add deliberately if wanted)
 reference/
+# PyInstaller
+build/
+dist/
