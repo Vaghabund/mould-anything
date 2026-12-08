@@ -18,10 +18,11 @@ Rebuilds the "Kerzen MASTER" Fusion design as a script:
 All units are millimetres, Z is up, the mould axis is the Z axis.
 
 Usage:
-  python totem_candle.py                         # uses params.toml next to this file
-  python totem_candle.py --config params_2026.toml
-  python totem_candle.py --set year=2026 slices=6 candle_file=Kerze2026.stl
+  python totem_candle.py candle.stl                      # params.toml next to this file, writes out/<year>/
+  python totem_candle.py candle.stl --config params_2026.toml --out D:/moulds
+  python totem_candle.py candle.stl --set year=2026 slices=6
 
+The candle file is always given separately; it is not part of the config.
 Every key in params.toml can be overridden with --set key=value.
 """
 from __future__ import annotations
@@ -49,7 +50,6 @@ HERE = Path(__file__).resolve().parent
 class Params:
     # --- yearly inputs
     year: str = "2025"
-    candle_file: str = "reference/candle_2025_fusion_yup.stl"
     candle_up_axis: str = "y"          # "y" for Fusion exports, "z" for most others
     candle_fit: str = "auto"           # "auto": centre + scale any model to fit the mould, "none": use as is
     fit_wall: float = 3.0              # auto: thinnest shell wall left around the candle
@@ -138,8 +138,7 @@ class Params:
     wick_entry_d: float = 4.0
     wick_entry_offset: float = 5.0
 
-    # --- output
-    out_dir: str = "out/{year}"
+    # --- output (files go to <output folder>/<year>/, the folder is chosen separately)
     circle_segments: int = 256
     export_preview: bool = True        # also write candle positive + assembly
 
@@ -152,10 +151,17 @@ class Params:
         return self.pipe_id + 2 * self.pipe_wall
 
 
+# keys older configs may still contain; the candle and the output folder are picked separately now
+LEGACY_KEYS = {"candle_file", "out_dir"}
+
+
 def load_params(config: Path | None, overrides: list[str]) -> Params:
     raw: dict = {}
     if config and config.exists():
         raw.update(tomllib.loads(config.read_text(encoding="utf-8")))
+    for k in LEGACY_KEYS & set(raw):
+        print(f"  NOTE: {k} in {config.name} is ignored (the candle and output folder are picked separately)")
+        del raw[k]
     for item in overrides:
         k, _, v = item.partition("=")
         try:
@@ -207,11 +213,9 @@ def save_stl(m: Manifold, path: Path) -> None:
     to_trimesh(m).export(path)
 
 
-def load_candle(p: Params) -> tuple[Manifold, trimesh.Trimesh]:
-    path = Path(p.candle_file)
-    if not path.is_absolute():
-        path = HERE / path
-    tm = trimesh.load(path, force="mesh")
+def load_candle(p: Params, path: str | Path) -> tuple[Manifold, trimesh.Trimesh]:
+    """Load the candle mesh from `path` and fit it into the mould as the params say."""
+    tm = trimesh.load(Path(path), force="mesh")
     tm.merge_vertices(digits_vertex=5)
     if p.candle_up_axis.lower() == "y":      # Fusion Y-up -> Z-up (x, y, z) = (X, -Z, Y)
         tm.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, (1, 0, 0)))
@@ -800,8 +804,9 @@ def best_phase(p: Params, candle_tm: trimesh.Trimesh) -> float:
 
 
 # --------------------------------------------------------------------------
-def output_dir(p: Params) -> Path:
-    return HERE / p.out_dir.format(year=p.year)
+def output_dir(p: Params, out_root: str | Path) -> Path:
+    """Where build() writes: a <year> folder inside the chosen output folder."""
+    return Path(out_root) / p.year
 
 
 def choose_cuts(p: Params, candle_tm: trimesh.Trimesh) -> tuple[list[float], str]:
@@ -853,13 +858,14 @@ def analyse(p: Params, candle_tm: trimesh.Trimesh) -> list[float]:
     return cuts
 
 
-def build(p: Params, candle: Manifold | None = None,
-          candle_tm: trimesh.Trimesh | None = None) -> tuple[Path, list[str]]:
-    """Write all STLs. Returns the output folder and the file names written."""
-    out = output_dir(p)
+def build(p: Params, out_root: str | Path, candle_path: str | Path | None = None,
+          candle: Manifold | None = None, candle_tm: trimesh.Trimesh | None = None) -> tuple[Path, list[str]]:
+    """Write all STLs into <out_root>/<year>/. Give either candle_path or an already fitted
+    candle + candle_tm (from load_candle). Returns the output folder and the file names written."""
+    out = output_dir(p, out_root)
     out.mkdir(parents=True, exist_ok=True)
     if candle is None:
-        candle, candle_tm = load_candle(p)
+        candle, candle_tm = load_candle(p, candle_path)
     cuts = analyse(p, candle_tm)
 
     plug = build_plug(p)
@@ -918,10 +924,12 @@ def build(p: Params, candle: Manifold | None = None,
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("candle", type=Path, help="STL/OBJ of the candle positive")
     ap.add_argument("--config", type=Path, default=HERE / "params.toml")
+    ap.add_argument("--out", type=Path, default=Path("out"), help="output folder (files go to <out>/<year>/)")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE")
     args = ap.parse_args()
-    build(load_params(args.config, args.set))
+    build(load_params(args.config, args.set), args.out, args.candle)
 
 
 if __name__ == "__main__":

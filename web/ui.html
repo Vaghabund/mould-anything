@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Totem Candle Mould</title>
+<title>mould-anything</title>
 <style>
   :root {
     --bg: #f4f2ee; --panel: #ffffff; --ink: #23211d; --muted: #77726a; --line: #e2ddd4;
@@ -70,24 +70,33 @@
   #msg { margin-top: 8px; min-height: 18px; }
   #msg.err { color: var(--bad); white-space: pre-wrap; }
   #msg.ok { color: var(--ok); }
+  .file { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 8px; margin: 5px 0; }
+  .file > span:first-child { color: var(--muted); }
+  .file .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
+                font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  .file .path.none { color: var(--muted); font-style: italic; font-family: inherit; direction: ltr; }
+  #empty { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--muted); font-size: 15px; }
+  #empty.on { display: grid; }
   @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; height: auto; }
     main { grid-row: 1; height: 55vh; } aside { grid-row: 2; border-right: 0; } }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "/vendor/three/build/three.module.js",
+  "three/addons/": "/vendor/three/examples/jsm/"
 } }
 </script>
 </head>
 <body>
 <aside>
-  <h1>Totem candle mould</h1>
+  <h1 id="title">mould-anything</h1>
   <div class="sub">Preview, check the cuts, build, slice.</div>
 
   <section>
     <h2>Setup</h2>
-    <label class="row"><span>Config file</span><select id="config"></select></label>
+    <div class="file"><span>Candle</span><span class="path none" id="modelPath">none</span><button id="openModel">Open…</button></div>
+    <div class="file"><span>Config</span><span class="path" id="configPath"></span><button id="openConfig">Open…</button></div>
+    <div class="file"><span>Output</span><span class="path none" id="outPath">none</span><button id="chooseOut">Choose…</button></div>
     <div id="main-params"></div>
     <div class="btns"><button id="reload">Update preview</button></div>
   </section>
@@ -112,7 +121,7 @@
     <div class="btns">
       <button class="primary" id="build">Build STLs</button>
       <button id="slicer" disabled>Open in PrusaSlicer</button>
-      <button id="save">Save params_&lt;year&gt;.toml</button>
+      <button id="save">Save config as…</button>
     </div>
     <div id="files"></div>
     <div id="msg"></div>
@@ -141,6 +150,7 @@
     <span><i style="background:#5b8fd6;opacity:.6"></i>top stub, base / plug (added, removed)</span>
   </div>
   <div id="busy">Working…</div>
+  <div id="empty"><div>Open a candle (STL or OBJ) to start.<br><br><button id="openModel2" class="primary">Open candle…</button></div></div>
 </main>
 
 <script type="module">
@@ -150,7 +160,7 @@ import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 
 const $ = id => document.getElementById(id);
-const MAIN = ["candle_file", "candle_up_axis", "year", "candle_rotate_x", "candle_rotate_y", "candle_rotate_z", "candle_offset", "fit_center", "fit_wall", "pipe_gap", "seam_gap"];
+const MAIN = ["candle_up_axis", "year", "candle_rotate_x", "candle_rotate_y", "candle_rotate_z", "candle_offset", "fit_center", "fit_wall", "pipe_gap", "seam_gap"];
 const CUT_KEYS = ["slices", "slice_phase", "auto_phase", "cut_angles", "auto_cuts"];   // handled by the Cuts panel
 const CHOICES = { candle_up_axis: ["y", "z"], fit_center: ["least_catch", "circle", "keep"], candle_fit: ["auto", "none"],
                   text_up: ["in", "out"] };
@@ -158,6 +168,7 @@ const TINTS = ["#e8c27a", "#8ec5e8", "#b4dc8c", "#e8a2c8", "#c3a8ec", "#f0b48a",
                "#a8b8ec", "#ec9e9e", "#a4e0a4", "#d8b4a0"];
 
 let state = {}, params = {}, edits = {}, mesh = null, data = null, built = null, wedgeGroup = null;
+let files = { model: null, config: null, out: null };     // picked by hand; config null = the bundled default
 let showCuts = true, showWedges = false, showCandle = false, candleMesh = null, freshConfig = true;
 let base = [0, 90, 180, 270], turn = 0;     // cut angles (whole degrees, ascending) + "turn all" offset
 
@@ -182,7 +193,39 @@ function sortedCuts() { return [...cuts()].sort((a, b) => a - b); }
 function request(extra = {}) {
   // after the first load the Cuts panel owns the cuts, so the config's own cut settings are switched off
   const own = freshConfig ? {} : { cut_angles: [], auto_cuts: false };
-  return { config: $("config").value, set: { ...edits, slices: slices(), ...own, ...extra } };
+  return { ...files, set: { ...edits, slices: slices(), ...own, ...extra } };
+}
+
+// ------------------------------------------------------------ native dialogs (pywebview), text prompts in a browser
+const native = () => window.pywebview && window.pywebview.api;
+async function pick(method, label, arg) {
+  if (native()) return await native()[method](arg);
+  const v = prompt(`${label} (full path):`, arg || "");
+  return v ? v.trim().replace(/^"|"$/g, "") : null;
+}
+function showPath(id, p, fallback = "none") {
+  const el = $(id); el.textContent = p || fallback; el.title = p || ""; el.classList.toggle("none", !p);
+}
+function showFiles() {
+  showPath("modelPath", files.model);
+  showPath("configPath", files.config, `${state.default_config || "params.toml"} (default)`);
+  $("configPath").classList.remove("none");
+  showPath("outPath", files.out);
+}
+async function openModel() {
+  const p = await pick("open_model", "Candle STL/OBJ");
+  if (!p) return;
+  files.model = p; showFiles(); load();
+}
+async function openConfig() {
+  const p = await pick("open_config", "Config .toml");
+  if (!p) return;
+  files.config = p; edits = {}; freshConfig = true; showFiles(); load();
+}
+async function chooseOut() {
+  const p = await pick("choose_output", "Output folder");
+  if (p) { files.out = p; showFiles(); }
+  return p;
 }
 
 // ------------------------------------------------------------ three.js scene
@@ -555,11 +598,7 @@ renderer.domElement.addEventListener("pointercancel", endDrag);
 function inputFor(p, onChange) {
   let el;
   const choices = CHOICES[p.name];
-  if (p.name === "candle_file") {
-    el = document.createElement("select");
-    const opts = [...state.candles]; if (!opts.includes(p.value)) opts.unshift(p.value);
-    el.innerHTML = opts.map(o => `<option${o === p.value ? " selected" : ""}>${o}</option>`).join("");
-  } else if (choices) {
+  if (choices) {
     el = document.createElement("select");
     el.innerHTML = choices.map(o => `<option${o === p.value ? " selected" : ""}>${o}</option>`).join("");
   } else if (p.type === "bool") {
@@ -605,10 +644,15 @@ async function load() {
   try {
     const res = await api("load", request());
     params = Object.fromEntries(res.params.map(p => [p.name, p.value])); params._list = res.params;
+    $("empty").classList.toggle("on", !!res.nomodel);
+    if (res.nomodel) {                                   // no candle yet: show the form, wait for one
+      $("slices").value = params.slices; renderForms(); showLog(res.log || "No candle open.");
+      return;
+    }
     if (res.error) {
       $("slices").value = params.slices; renderForms();
       data = null; if (mesh) { mesh.removeFromParent(); mesh = null; } attachGizmo(); guides.clear(); solids.clear(); markStale();
-      msg(res.error + "\nPick another candle_file above and press Update preview.", "err"); showLog(res.log + res.error);
+      msg(res.error + "\nOpen another candle, or change the settings and press Update preview.", "err"); showLog(res.log + res.error);
       $("reload").classList.add("dirty");
       return;
     }
@@ -646,17 +690,19 @@ async function optimize() {
 }
 
 async function build() {
+  if (!files.model) return openModel();
+  if (!files.out && !(await chooseOut())) return;
   busy(true, "Building the STLs…");
   try {
     const sc = sortedCuts();
     const res = await api("build", request({ cut_angles: sc, auto_cuts: false, auto_phase: false, slices: sc.length }));
-    built = { key: sc.join(","), cuts: sc, dir: res.dir, files: res.files };
+    built = { key: sc.join(","), cuts: sc, dir: res.dir, rel: res.rel, files: res.files };
     showLog(res.log);
     $("files").innerHTML = "<div style='margin:8px 0 2px;color:var(--muted)'>Send to PrusaSlicer:</div>" + res.files.map(f => {
       const on = /^wedge_|^baseplate/.test(f);
       return `<label><input type="checkbox" value="${f}"${on ? " checked" : ""}>${f}</label>`; }).join("");
     $("slicer").disabled = !state.prusa; $("vWedges").disabled = false; $("vCandle").disabled = false;
-    msg(`Wrote ${res.files.length} files to ${res.dir}/`, "ok");
+    msg(`Wrote ${res.files.length} files to ${res.dir}`, "ok");
     await loadWedges();
     showWedges = true; showCandle = false; applyWedgeView();
   } catch (e) { msg(e.message, "err"); }
@@ -669,7 +715,7 @@ async function loadWedges() {
   const loader = new STLLoader(), sc = built.cuts, n = sc.length, sp = spans(sc), c = cuts();
   const wedges = built.files.filter(f => f.startsWith("wedge_"));
   await Promise.all(wedges.map(async (f, i) => {
-    const g = loader.parse(await fetch(`/${built.dir}/${f}`).then(r => r.arrayBuffer()));
+    const g = loader.parse(await fetch(`/out/${built.rel}/${f}`).then(r => r.arrayBuffer()));
     const midDeg = mod(sc[i] + sp[i] / 2);
     const j = c.findIndex(a => a === sc[i]);                    // same colour as in the preview
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: TINTS[(j < 0 ? i : j) % TINTS.length], roughness: 0.6 }));
@@ -679,7 +725,7 @@ async function loadWedges() {
   }));
   const bp = built.files.find(f => f.startsWith("baseplate"));
   if (bp) {                                                     // baseplate dropped below, pins and rim visible
-    const g = loader.parse(await fetch(`/${built.dir}/${bp}`).then(r => r.arrayBuffer()));
+    const g = loader.parse(await fetch(`/out/${built.rel}/${bp}`).then(r => r.arrayBuffer()));
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a96a3, roughness: 0.5 }));
     m.position.z = -25;
     wedgeGroup.add(m);
@@ -688,7 +734,7 @@ async function loadWedges() {
   if (candleMesh) { scene.remove(candleMesh); candleMesh = null; }
   const pc = built.files.find(f => f.startsWith("preview_candle"));
   if (pc) {                                                     // the wax result: candle + top stub - plug (year)
-    const g = loader.parse(await fetch(`/${built.dir}/${pc}`).then(r => r.arrayBuffer()));
+    const g = loader.parse(await fetch(`/out/${built.rel}/${pc}`).then(r => r.arrayBuffer()));
     g.computeVertexNormals();
     candleMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf2e3c6, roughness: 0.45 }));
     scene.add(candleMesh);
@@ -705,40 +751,39 @@ function applyWedgeView() {
 }
 
 $("slicer").onclick = async () => {
-  const files = [...document.querySelectorAll("#files input:checked")].map(i => `${built.dir}/${i.value}`);
+  const files = [...document.querySelectorAll("#files input:checked")].map(i => `${built.rel}/${i.value}`);
   try { const r = await api("slicer", { files }); msg(`Opened ${r.opened} file(s) in PrusaSlicer`, "ok"); }
   catch (e) { msg(e.message, "err"); }
 };
 $("save").onclick = async () => {
   const sc = sortedCuts();
-  const body = request({ cut_angles: sc, auto_cuts: false, slices: sc.length });
+  const year = edits.year ?? params.year ?? "";
+  const target = await pick("save_config_as", "Save config as", `params_${year}.toml`);
+  if (!target) return;
   try {
-    let r = await api("save", body);
-    if (r.exists) {
-      if (!confirm(`${r.exists} already exists. Overwrite it?`)) return;
-      r = await api("save", { ...body, overwrite: true });
-    }
+    const r = await api("save", { ...request({ cut_angles: sc, auto_cuts: false, slices: sc.length }), target });
+    files.config = r.saved; edits = {}; freshConfig = false; showFiles();   // the saved file is the config now
+    renderForms();
     msg(`Saved ${r.saved} (with these cut angles)`, "ok");
-    state = await api("state");
-    fillConfigs(r.saved);
   } catch (e) { msg(e.message, "err"); }
 };
 $("build").onclick = build;
 $("reload").onclick = load;
 $("equal").onclick = equalCuts;
 $("optimize").onclick = optimize;
-$("config").onchange = () => { edits = {}; freshConfig = true; load(); };
+$("openModel").onclick = openModel;
+$("openModel2").onclick = openModel;
+$("openConfig").onclick = openConfig;
+$("chooseOut").onclick = chooseOut;
 let slicesTimer;
 $("slices").oninput = () => { clearTimeout(slicesTimer); slicesTimer = setTimeout(load, 500); };
 $("turn").oninput = () => { turn = parseInt($("turn").value) || 0; update(); };
 
-function fillConfigs(select) {
-  $("config").innerHTML = state.configs.map(c => `<option${c === select ? " selected" : ""}>${c}</option>`).join("");
-}
 (async () => {
   state = await api("state");
-  const latest = [...state.configs].sort().reverse().find(c => /params_\d{4}/.test(c)) || "params.toml";
-  fillConfigs(latest);
+  $("title").textContent = state.title;
+  files.out = state.out;                  // the last output folder is remembered; candle and config are not
+  showFiles();
   await load();
 })();
 </script>

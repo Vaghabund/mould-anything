@@ -1,10 +1,9 @@
 # Totem candle parameters. Copy this file per year (params_2026.toml) or
-# override single values:  python totem_candle.py --set year=2026 slices=6
+# override single values:  python totem_candle.py candle.stl --set year=2026 slices=6
 # All sizes in mm. Defaults come from the "Kerzen MASTER" Fusion file.
 
 # ---- yearly
 year = "2026"
-candle_file = "../Kerze2026/refined meshes/flloyd_candle_04.stl"   # STL/OBJ of the candle positive
 candle_up_axis = "z"          # "y" if exported from Fusion, "z" otherwise
 candle_fit = "auto"           # "auto" scales any model to fit; "none" uses it as is
 fit_wall = 3.0                # auto: thinnest wall left around the candle

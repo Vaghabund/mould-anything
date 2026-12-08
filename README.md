@@ -1,7 +1,8 @@
-# Totem candle mould generator
+# mould-anything
 
-`totem_candle.py` rebuilds the **Kerzen MASTER** Fusion design as a script and writes
-print-ready STLs to `out/<year>/`:
+A Windows desktop app that turns a model into a printable mould. The only mode so far is the
+**totem candle mould**: `totem_candle.py` rebuilds the **Kerzen MASTER** Fusion design as a
+script and writes print-ready STLs to `<output folder>/<year>/`:
 
 | File | What it is |
 |---|---|
@@ -10,17 +11,33 @@ print-ready STLs to `out/<year>/`:
 | `wick_holder.stl` | bar that clips over the pipe rim, keyhole for the wick |
 | `preview_candle_<year>.stl` | the wax candle you will get (for checking only, don't print) |
 
-## UI
+## The app
+
+Double-click `mould-anything.exe` (from the zip, or `dist\mould-anything\` after a build). It
+needs no Python and no internet. It is not signed, so the first start may show a SmartScreen
+warning: **More info → Run anyway**.
+
+From the source instead:
 
 ```powershell
-.\.venv\Scripts\python.exe ui.py
+.\.venv\Scripts\python.exe main.py
 ```
 
-opens `http://localhost:8765` in the browser (needs internet once for the 3D library). It runs
-the same code as the command line:
+(`--browser` opens the same app in the browser, where the file pickers become text prompts;
+`--debug` adds the dev tools to the window.) It runs the same code as the command line.
 
-- pick the config, the candle file (STL/OBJ from this folder or the project folder above) and
-  the year, then **Update preview**. Changed fields get an orange border.
+The app searches for nothing; you pick every file:
+
+- **Candle → Open…**: the STL/OBJ. Nothing is shown until you open one.
+- **Config → Open…**: a `.toml`. Without one the built-in default (`params.toml`) is used.
+- **Output → Choose…**: the folder the STLs go to (in a `<year>` subfolder). Remembered for next time.
+- **Save config as…** writes the config with your changes and the cut angles, comments kept,
+  wherever you like. That file is then the open config.
+
+The last folders used are kept in `%APPDATA%\mould-anything\settings.json`; the app never
+writes into its own folder.
+
+- change the year and other settings, then **Update preview**. Changed fields get an orange border.
 - the candle is shown in the pipe with the cuts. Each wedge has its own tint, **red** is
   surface that would catch its wedge, grey is the plug recess, base and top stub (no wedge touches it).
   The see-through blue cylinders are the top stub and base cylinder (added) and the plug recess (removed).
@@ -36,23 +53,24 @@ the same code as the command line:
   chart shows the worst wedge (line) and the total (dashed) for every turn, green dot = best.
 - **Equal cuts** sets same-width wedges at the best angle. **Optimize cuts** searches unequal
   cuts for the smallest worst wedge (wedges stay between `min_wedge` and `max_wedge`).
-- **Build STLs** writes `out/<year>/` with exactly the cuts shown and shows the wedges pulled
+- **Build STLs** writes `<output>/<year>/` with exactly the cuts shown and shows the wedges pulled
   apart. **Open in PrusaSlicer** sends the ticked files (wedges and baseplate by default). The
   baseplate is shown below the wedges.
-- **Save params_&lt;year&gt;.toml** writes the config with your changes and the cut angles,
-  comments kept.
 
 ## Each year
 
-1. **Put the new candle model in the folder**, for example `Kerze2026.stl` (STL or OBJ, any
-   size, any position). It must be a closed solid. Exported from Fusion it lies on its side, so
-   set `candle_up_axis = "y"`; from Blender/ZBrush and most others use `"z"`.
-2. **Copy `params.toml`** to `params_2026.toml` and change two lines:
-   `year = "2026"` and `candle_file = "Kerze2026.stl"`.
-3. **Run it** in PowerShell inside the folder (takes a few seconds):
+In the app: open the candle, open last year's config (or start from the default), set `year`,
+check the cuts, **Build STLs**, **Save config as…** `params_2026.toml`. On the command line:
+
+1. **The new candle model**, for example `Kerze2026.stl` (STL or OBJ, any size, any position,
+   anywhere). It must be a closed solid. Exported from Fusion it lies on its side, so set
+   `candle_up_axis = "y"`; from Blender/ZBrush and most others use `"z"`.
+2. **Copy `params.toml`** to `params_2026.toml` and set `year = "2026"`. The candle is not in
+   the config; it is always given separately.
+3. **Run it** in PowerShell inside the folder (takes a few seconds; `--out` defaults to `out`):
 
 ```powershell
-.\.venv\Scripts\python.exe totem_candle.py --config params_2026.toml
+.\.venv\Scripts\python.exe totem_candle.py Kerze2026.stl --config params_2026.toml --out out
 ```
 
 4. **Read the printout.** It tells you how the model was scaled, the wall thickness, the cut
@@ -65,7 +83,7 @@ the same code as the command line:
 Try a setting without editing the file:
 
 ```powershell
-.\.venv\Scripts\python.exe totem_candle.py --config params_2026.toml --set slices=5 pipe_gap=0.15
+.\.venv\Scripts\python.exe totem_candle.py Kerze2026.stl --config params_2026.toml --set slices=5 pipe_gap=0.15
 ```
 
 ### Auto fit (`candle_fit = "auto"`)
@@ -121,8 +139,8 @@ By default the wedges are equal and only their angle is searched (`auto_phase`).
 also sit anywhere:
 
 ```powershell
-.\.venv\Scripts\python.exe totem_candle.py --config params_2026.toml --set auto_cuts=true
-.\.venv\Scripts\python.exe totem_candle.py --config params_2026.toml --set "cut_angles=[46, 139, 195, 341]"
+.\.venv\Scripts\python.exe totem_candle.py Kerze2026.stl --config params_2026.toml --set auto_cuts=true
+.\.venv\Scripts\python.exe totem_candle.py Kerze2026.stl --config params_2026.toml --set "cut_angles=[46, 139, 195, 341]"
 ```
 
 `auto_cuts` keeps the number of `slices` and moves each cut (whole degrees, every wedge between
@@ -155,15 +173,16 @@ smallest total wins. Wax gives a bit, so small numbers are fine.
 To see it:
 
 ```powershell
-.\.venv\Scripts\python.exe undercut_check.py
+.\.venv\Scripts\python.exe undercut_check.py Kerze2026.stl --config params_2026.toml
 ```
 
-writes `out/<year>/undercut_report.png` (curve over all angles, best vs. worst cut with the
+writes `out/<year>/undercut_report.png` (`--out` for another folder) (curve over all angles, best vs. worst cut with the
 catching surfaces in red). `make_test_candle.py` builds `test/test_candle.stl`, a round
 candle with three square ears, to try it on:
 
 ```powershell
-.\.venv\Scripts\python.exe undercut_check.py --set candle_file=test/test_candle.stl candle_up_axis=z year=TEST slices=3 out_dir=test/slices_3
+.\.venv\Scripts\python.exe make_test_candle.py
+.\.venv\Scripts\python.exe undercut_check.py test/test_candle.stl --out test/slices_3 --set candle_up_axis=z year=TEST slices=3
 ```
 
 ## Main parameters (mm)
@@ -209,6 +228,42 @@ All parameters are listed with comments at the top of `totem_candle.py`.
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+## Building the app
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+creates or refreshes `.venv`, installs the requirements and PyInstaller, and writes
+`dist\mould-anything\` (about 170 MB, mostly scipy and matplotlib). Zip that folder to hand
+it on; it runs from anywhere. An `icon.ico` next to `build.ps1` is used if there is one.
+
+### Installer
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
+```
+
+also writes `dist\mould-anything-setup.exe` from `installer.iss`. It needs
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) once (`winget install JRSoftware.InnoSetup`).
+The wizard asks whether to install for all users (Program Files, needs admin) or just for you
+(no admin), offers a desktop shortcut, adds a Start menu entry and an uninstaller in Windows
+Settings → Apps. The version comes from `__version__` in `mould_anything/__init__.py`; raise it
+for each release and installing over an older one updates it in place. The settings in
+`%APPDATA%\mould-anything` are kept on uninstall. The app needs the Edge WebView2 runtime,
+which Windows 11 and up-to-date Windows 10 already have.
+
+How it fits together:
+
+| Part | Job |
+|---|---|
+| `main.py` | entry point (also what PyInstaller bundles) |
+| `mould_anything/app.py` | the window (pywebview, i.e. Edge WebView2) and the native file dialogs |
+| `mould_anything/server.py` | local HTTP server on a free port: the page, three.js, the actions |
+| `mould_anything/paths.py` | bundled files (source folder, or `_internal` when frozen) and `settings.json` |
+| `mould_anything/modes/` | one module per mould type; `candle.py` adapts `totem_candle.py` |
+| `web/ui.html`, `web/vendor/three/` | the page and three.js r160, so it works offline |
 
 `reference/` holds the 2025 candle, plug and wick holder exported from the Fusion master,
 used to check the script reproduces it.

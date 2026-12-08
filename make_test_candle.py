@@ -1,5 +1,9 @@
 """
-Builds test/test_candle.stl: a simple candle with known undercuts, to check the
+Builds a simple test candle (default test/test_candle.stl, or the path given):
+
+  python make_test_candle.py [out.stl]
+
+A simple candle with known undercuts, to check the
 automatic slice detection.
 
   - round body, Ø56, from z=5 up to 61.8
@@ -8,6 +12,7 @@ automatic slice detection.
 An ear can only be pulled out along its own direction. So a wedge must either be
 centred on an ear, or a cut must run through the ear. Anything in between hooks.
 """
+import sys
 from pathlib import Path
 
 import math
@@ -25,9 +30,9 @@ body = Manifold.cylinder(61.8 - 5, 28, 28, 128).translate((0, 0, 5))
 for a, z in ((0, 15), (100, 30), (220, 44)):
     body += ear(a, z)
 
-out = HERE / "test"
-out.mkdir(exist_ok=True)
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "test" / "test_candle.stl"
+target.parent.mkdir(parents=True, exist_ok=True)
 mesh = body.to_mesh()
 import numpy as np, trimesh
-trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts)).export(out / "test_candle.stl")
-print("wrote", out / "test_candle.stl")
+trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts)).export(target)
+print("wrote", target)
