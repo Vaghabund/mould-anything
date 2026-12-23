@@ -1,0 +1,36 @@
+# Push a tag like v1.0.0 (same number as __version__ in mould_anything/__init__.py):
+# builds the portable zip and the installer and attaches them to a draft release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Tag matches __version__
+        shell: pwsh
+        run: |
+          $v = python -c "import mould_anything; print(mould_anything.__version__)"
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME, but __version__ is $v" }
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover tests -v
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -Zip -Installer
+      - name: Draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist/*.zip, dist/*-setup.exe) --draft --generate-notes --title "mould-anything $env:GITHUB_REF_NAME"
