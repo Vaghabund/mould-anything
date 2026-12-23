@@ -15,6 +15,7 @@ mould is printed in wedges, like slices of a cake, that stand on a baseplate ins
 pipe. Once the wax has set, the pipe comes off and every wedge is pulled straight outwards.
 
 I used to rebuild that mould by hand in Fusion for each figure. This Windows app does it in seconds.
+More about the candles on [my website](https://www.tenenberg.work/#totem-candle).
 
 ## What it does
 
@@ -29,6 +30,8 @@ I used to rebuild that mould by hand in Fusion for each figure. This Windows app
   <source media="(prefers-color-scheme: light)" srcset="docs/images/mould-light.webp">
   <img src="docs/images/mould.webp" alt="Exploded render of the mould: four wedges around the candle, the baseplate with pins and the year below, the wick holder above" width="720">
 </picture>
+
+*The 2025 candle in a four-wedge mould (3D render of the generated parts).*
 
 | File | What it is |
 |---|---|
