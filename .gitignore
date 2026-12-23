@@ -2,10 +2,10 @@
 __pycache__/
 *.pyc
 # generated output
-out/
-test/
+/out/
+/test/
 # Fusion exports of the 2025 candle (add deliberately if wanted)
-reference/
+/reference/
 # PyInstaller
-build/
-dist/
+/build/
+/dist/

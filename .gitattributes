@@ -1,0 +1,6 @@
+* text=auto
+*.stl binary
+*.webp binary
+*.png binary
+*.ico binary
+web/vendor/** linguist-vendored
