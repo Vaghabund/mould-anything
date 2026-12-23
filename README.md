@@ -46,7 +46,7 @@ And the real thing, the 2026 candle fresh out of its mould:
 
 ## Get the app
 
-Download from [Releases](https://github.com/Vaghabund/totem-candle/releases):
+Download from [Releases](https://github.com/Vaghabund/mould-anything/releases):
 
 - **`mould-anything-setup.exe`** installs it, with a Start menu entry and an uninstaller.
 - **`mould-anything-<version>-portable.zip`** needs no installation: unzip and start `mould-anything.exe`.
@@ -82,3 +82,7 @@ python totem_candle.py candle.stl --config params_2026.toml --out out
 
 The 3D view uses [three.js](https://threejs.org) (MIT), the solid modelling
 [Manifold](https://github.com/elalish/manifold) and [trimesh](https://trimesh.org).
+
+## License
+
+[MIT](LICENSE)
